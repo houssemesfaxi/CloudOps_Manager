@@ -1,13 +1,7 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { ApplicationsList } from "@/components/applications/applications-list";
 
 export const metadata = { title: "Applications · CloudOps Manager" };
 
-export default function Page() {
-  return (
-    <ComingSoon
-      title="Applications"
-      description="Applications déployées sur les serveurs."
-      step={15}
-    />
-  );
+export default function ApplicationsPage() {
+  return <ApplicationsList />;
 }

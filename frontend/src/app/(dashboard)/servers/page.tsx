@@ -1,13 +1,7 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { ServersList } from "@/components/servers/servers-list";
 
 export const metadata = { title: "Serveurs · CloudOps Manager" };
 
-export default function Page() {
-  return (
-    <ComingSoon
-      title="Serveurs"
-      description="Serveurs VPS/VM, fournisseurs, régions et statuts."
-      step={13}
-    />
-  );
+export default function ServersPage() {
+  return <ServersList />;
 }
