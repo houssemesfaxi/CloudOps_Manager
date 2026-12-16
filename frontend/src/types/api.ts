@@ -156,3 +156,57 @@ export interface Uptime {
 
 export type AlertSeverity = "INFO" | "WARNING" | "CRITICAL";
 export type AlertStatus = "OPEN" | "ACKNOWLEDGED" | "RESOLVED";
+export type MetricType = "CPU" | "RAM";
+/** GT: above the threshold, LT: below it. */
+export type AlertOperator = "GT" | "LT";
+
+/** Server as embedded in a rule or an alert. */
+export interface ServerRef {
+  id: string;
+  name: string;
+  status: ServerStatus;
+  environment: EnvironmentRef;
+}
+
+/** GET /alert-rules. serverId null = global rule (every server). */
+export interface AlertRule {
+  id: string;
+  serverId: string | null;
+  metric: MetricType;
+  operator: AlertOperator;
+  threshold: number;
+  severity: AlertSeverity;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  server: ServerRef | null;
+  _count: { alerts: number };
+}
+
+/** GET /alerts. rule is null once the rule is deleted (the alert stays). */
+export interface Alert {
+  id: string;
+  ruleId: string | null;
+  serverId: string;
+  severity: AlertSeverity;
+  status: AlertStatus;
+  triggeredValue: number;
+  message: string;
+  acknowledgedById: string | null;
+  acknowledgedAt: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  server: ServerRef;
+  rule: Pick<
+    AlertRule,
+    "id" | "metric" | "operator" | "threshold" | "isActive"
+  > | null;
+  acknowledgedBy: Pick<User, "id" | "firstName" | "lastName" | "email"> | null;
+}
+
+/** POST /alerts/evaluate */
+export interface EvaluationResult {
+  checked: number;
+  opened: number;
+  resolved: number;
+}
