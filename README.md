@@ -29,7 +29,7 @@ CloudOps_Manager/
 │   └── test/               # tests e2e
 ├── frontend/               # Application Next.js
 ├── docs/                   # Analyse, UML, architecture, planning, workflow Git
-├── docker-compose.yml      # PostgreSQL (backend et frontend ajoutés en semaine 7)
+├── docker-compose.yml      # PostgreSQL + API + frontend (backend/Dockerfile, frontend/Dockerfile)
 └── .env.example
 ```
 
@@ -40,6 +40,7 @@ CloudOps_Manager/
 - [03 — Architecture](docs/03-architecture.md)
 - [04 — Répartition et planning](docs/04-repartition-planning.md)
 - [05 — Workflow Git](docs/05-git-workflow.md)
+- [Déploiement Docker sur une VM](docs/deployment.md)
 
 ## Installation
 
@@ -75,6 +76,19 @@ npm run dev
 
 Le **premier compte inscrit** devient automatiquement **ADMIN** ; les suivants sont **VIEWER**.
 
+## Lancer avec Docker (tout en conteneurs)
+
+```bash
+cp .env.example .env            # modifier POSTGRES_PASSWORD et JWT_SECRET
+docker compose up -d --build    # base + API + frontend
+docker compose ps               # les 3 services doivent être "healthy" / "running"
+docker compose logs -f backend  # logs de l'API (migrations appliquées au démarrage)
+```
+
+L'API applique les migrations Prisma (`prisma migrate deploy`) à chaque démarrage. Les données restent dans le volume `pgdata` après `docker compose down` (`docker compose down -v` les supprime).
+`NEXT_PUBLIC_API_URL` est écrit dans le frontend **au build** : après l'avoir changé, relancer `docker compose up -d --build frontend`.
+Déploiement sur une VM : [docs/deployment.md](docs/deployment.md).
+
 ## Scripts backend
 
 | Commande | Rôle |
@@ -101,6 +115,7 @@ Toutes les routes sont préfixées par `/api/v1` et demandent un jeton `Authoriz
 | Servers | `GET /servers` (pagination, recherche, filtres, tri), `GET /servers/:id` | connecté |
 | Servers | `POST /servers`, `PATCH /servers/:id`, `PATCH /servers/:id/status` | Admin, DevOps |
 | Servers | `DELETE /servers/:id` | Admin |
+| Dashboard | `GET /dashboard/summary`, `GET /dashboard/charts` (filtres `projectId`, `environmentId`, période `from`/`to`) | connecté |
 
 Format d'erreur commun : `{ statusCode, message, error, timestamp, path }`.
 
