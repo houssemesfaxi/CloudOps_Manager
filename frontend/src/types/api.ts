@@ -210,3 +210,44 @@ export interface EvaluationResult {
   opened: number;
   resolved: number;
 }
+
+// --- Dashboard (API: member A, step 18) ---
+
+/** { total: 3, byStatus: { ACTIVE: 2, ARCHIVED: 1 } } */
+export interface Counter<K extends string> {
+  total: number;
+  byStatus: Record<K, number>;
+}
+
+/** GET /dashboard/summary?projectId=&environmentId= */
+export interface DashboardSummary {
+  projects: Counter<ProjectStatus>;
+  servers: Counter<ServerStatus>;
+  applications: Counter<ApplicationStatus>;
+  alerts: Counter<AlertStatus> & {
+    /** Not resolved yet (OPEN + ACKNOWLEDGED), by severity. */
+    activeBySeverity: Record<AlertSeverity, number>;
+  };
+  /** The 5 most recent alerts not resolved yet. */
+  recentAlerts: {
+    id: string;
+    severity: AlertSeverity;
+    status: AlertStatus;
+    message: string;
+    triggeredValue: number;
+    createdAt: string;
+    server: { id: string; name: string };
+  }[];
+}
+
+/** GET /dashboard/charts?projectId=&environmentId=&from=&to= */
+export interface DashboardCharts {
+  from: string;
+  to: string;
+  bucketSeconds: number;
+  /** Average CPU/RAM of the servers that were up, per time slot. */
+  usage: { time: string; avgCpu: number; avgRam: number; measures: number }[];
+  /** Alerts raised during the period. */
+  alertsBySeverity: Record<AlertSeverity, number>;
+  serversByProvider: { provider: string; count: number }[];
+}

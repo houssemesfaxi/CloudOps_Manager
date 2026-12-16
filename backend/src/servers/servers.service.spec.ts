@@ -148,6 +148,14 @@ describe('ServersService', () => {
     await expect(service.remove('x')).rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.server.delete).not.toHaveBeenCalled();
   });
+
+  it('deletes an existing server', async () => {
+    prisma.server.findUnique.mockResolvedValue({ id: 's-1' });
+
+    await service.remove('s-1');
+
+    expect(prisma.server.delete).toHaveBeenCalledWith({ where: { id: 's-1' } });
+  });
 });
 
 describe('Server DTOs', () => {

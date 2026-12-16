@@ -120,6 +120,16 @@ describe('ApplicationsService', () => {
     await expect(service.remove('x')).rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.application.delete).not.toHaveBeenCalled();
   });
+
+  it('deletes an existing application', async () => {
+    prisma.application.findUnique.mockResolvedValue({ id: 'a-1' });
+
+    await service.remove('a-1');
+
+    expect(prisma.application.delete).toHaveBeenCalledWith({
+      where: { id: 'a-1' },
+    });
+  });
 });
 
 describe('Application DTOs', () => {

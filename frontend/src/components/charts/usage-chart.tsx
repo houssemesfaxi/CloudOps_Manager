@@ -41,13 +41,18 @@ const SERIES = [
 const MARGIN = { top: 12, right: 84, bottom: 28, left: 44 };
 const Y_TICKS = [0, 25, 50, 75, 100];
 const MINUTE = 60_000;
-const X_STEPS = [1, 5, 10, 15, 30, 60, 120, 180, 360, 720].map(
+const X_STEPS = [1, 5, 10, 15, 30, 60, 120, 180, 360, 720, 1440, 2880].map(
   (m) => m * MINUTE,
 );
 
 const clock = new Intl.DateTimeFormat("fr-FR", {
   hour: "2-digit",
   minute: "2-digit",
+});
+/** Over 36 h the axis shows days ("lun. 14") instead of hours. */
+const day = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "short",
+  day: "numeric",
 });
 const clockSeconds = new Intl.DateTimeFormat("fr-FR", {
   day: "2-digit",
@@ -101,6 +106,7 @@ export function UsageChart({
     ? spreadLabels(SERIES.map((s) => ({ ...s, value: last[s.key] })), y)
     : [];
   const ticks = timeTicks(from, to, plotW);
+  const tickFormat = to - from > 36 * 60 * MINUTE ? day : clock;
   const hovered = hover === null ? null : samples[hover];
 
   function onMove(e: PointerEvent<SVGRectElement>) {
@@ -153,7 +159,7 @@ export function UsageChart({
               textAnchor="middle"
               className="fill-muted-foreground text-[11px] tabular-nums"
             >
-              {clock.format(t)}
+              {tickFormat.format(t)}
             </text>
           ))}
 
@@ -216,6 +222,23 @@ export function UsageChart({
               strokeLinecap="round"
             />
           ))}
+
+          {/* A piece of line with one measure has no length: draw it as a dot. */}
+          {segments
+            .filter((seg) => seg.length === 1)
+            .flatMap((seg) =>
+              SERIES.map((series) => (
+                <circle
+                  key={`${series.key}-${seg[0].time}`}
+                  cx={x(seg[0].time)}
+                  cy={y(seg[0][series.key])}
+                  r={4}
+                  fill={series.color}
+                  stroke="var(--card)"
+                  strokeWidth={2}
+                />
+              )),
+            )}
 
           {/* Value at the end of each line, in text color with a color key. */}
           {last &&
