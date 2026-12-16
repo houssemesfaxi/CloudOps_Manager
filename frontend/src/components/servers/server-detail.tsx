@@ -5,10 +5,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApplicationFormModal } from "@/components/applications/application-form-modal";
 import { ApplicationsTable } from "@/components/applications/applications-table";
+import { AlertRulesList } from "@/components/alerts/alert-rules-list";
+import { AlertsList } from "@/components/alerts/alerts-list";
 import { useAuth } from "@/components/auth/auth-provider";
+import { LiveUsage } from "@/components/monitoring/live-usage";
+import { ServerMetricsCard } from "@/components/monitoring/server-metrics-card";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, StatCard } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/form";
 import { ConfirmDialog } from "@/components/ui/modal";
 import { PageHeader } from "@/components/ui/page-header";
@@ -20,21 +24,11 @@ import {
 } from "@/components/ui/states";
 import { useApi } from "@/hooks/use-api";
 import { api, errorMessage } from "@/lib/api";
-import { formatDateTime, formatPercent } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 import { canWrite, isAdmin } from "@/lib/permissions";
-import type {
-  Application,
-  MetricPoint,
-  Paginated,
-  Server,
-  ServerStatus,
-  Uptime,
-} from "@/types/api";
+import type { Application, Paginated, Server, ServerStatus } from "@/types/api";
 import { ServerFormModal } from "./server-form-modal";
 import { SERVER_STATUSES } from "./server-labels";
-
-/** Same rhythm as the backend scheduler (METRICS_INTERVAL_SECONDS = 30). */
-const REFRESH_MS = 30_000;
 
 /** GET /servers/:id: details, live usage, status, applications. */
 export function ServerDetail({ id }: { id: string }) {
@@ -154,6 +148,10 @@ export function ServerDetail({ id }: { id: string }) {
       {/* key: a status change remounts it, so the figures load again at once. */}
       <LiveUsage key={server.status} server={server} />
 
+      <div className="mb-4">
+        <ServerMetricsCard key={server.status} serverId={server.id} />
+      </div>
+
       <div className="grid gap-4 xl:grid-cols-3">
         <Card title="Caractéristiques" className="xl:col-span-1">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
@@ -190,6 +188,21 @@ export function ServerDetail({ id }: { id: string }) {
         </div>
       </div>
 
+      <div className="mt-4 grid gap-4">
+        <Card
+          title="Alertes du serveur"
+          description="Incidents ouverts quand une mesure dépasse le seuil d’une règle."
+        >
+          <AlertsList serverId={server.id} limit={5} />
+        </Card>
+        <Card
+          title="Règles d’alerte"
+          description="Les règles de ce serveur et les règles globales (tous les serveurs)."
+        >
+          <AlertRulesList serverId={server.id} />
+        </Card>
+      </div>
+
       {editing && (
         <ServerFormModal
           server={server}
@@ -221,61 +234,6 @@ export function ServerDetail({ id }: { id: string }) {
         }
       />
     </>
-  );
-}
-
-/**
- * Latest CPU/RAM and uptime over 24 h (step 10 API), refreshed every 30 s.
- * The charts come with step 17.
- */
-function LiveUsage({ server }: { server: Server }) {
-  const base = `/monitoring/servers/${server.id}`;
-  const latest = useApi<MetricPoint>(`${base}/latest`, {
-    refreshInterval: REFRESH_MS,
-  });
-  const uptime = useApi<Uptime>(`${base}/uptime`, {
-    refreshInterval: REFRESH_MS,
-  });
-
-  // 404 on /latest = no measure yet: not an error to show.
-  const metric = latest.error?.status === 404 ? undefined : latest.data;
-  const noMeasure = latest.error?.status === 404;
-  const planned =
-    server.status === "STOPPED" || server.status === "MAINTENANCE";
-
-  return (
-    <div className="mb-4">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard
-          label="CPU"
-          value={metric ? formatPercent(metric.cpuUsage) : "—"}
-          hint={metric && `Mesuré le ${formatDateTime(metric.recordedAt)}`}
-        />
-        <StatCard
-          label="RAM"
-          value={metric ? formatPercent(metric.ramUsage) : "—"}
-        />
-        <StatCard
-          label="État à la dernière mesure"
-          value={metric ? (metric.isUp ? "En marche" : "Injoignable") : "—"}
-        />
-        <StatCard
-          label="Disponibilité (24 h)"
-          value={formatPercent(uptime.data?.uptimePercent)}
-          hint={
-            uptime.data &&
-            `${uptime.data.upMeasures} / ${uptime.data.totalMeasures} mesures en marche`
-          }
-        />
-      </div>
-      {(noMeasure || planned) && (
-        <p className="mt-2 text-xs text-muted-foreground">
-          {planned
-            ? "Serveur arrêté ou en maintenance : arrêt prévu, aucune mesure n’est enregistrée et la disponibilité n’est pas affectée."
-            : "Aucune mesure pour l’instant : la première arrive dans les 30 secondes."}
-        </p>
-      )}
-    </div>
   );
 }
 
