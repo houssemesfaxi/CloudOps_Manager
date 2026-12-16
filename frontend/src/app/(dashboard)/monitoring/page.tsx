@@ -1,13 +1,7 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { MonitoringView } from "@/components/monitoring/monitoring-view";
 
 export const metadata = { title: "Monitoring · CloudOps Manager" };
 
-export default function Page() {
-  return (
-    <ComingSoon
-      title="Monitoring"
-      description="Usage CPU/RAM et disponibilité des serveurs."
-      step={17}
-    />
-  );
+export default function MonitoringPage() {
+  return <MonitoringView />;
 }
