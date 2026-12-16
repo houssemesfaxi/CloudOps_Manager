@@ -50,7 +50,9 @@ export class MonitoringService {
   /** Manual measure (Admin/DevOps). The scheduler uses simulateAll(). */
   async record(serverId: string, dto: CreateMetricDto): Promise<Metric> {
     await this.checkServer(serverId);
-    return this.prisma.metric.create({ data: { ...dto, serverId } });
+    return this.prisma.metric.create({
+      data: { ...dto, serverId, recordedAt: new Date() },
+    });
   }
 
   /** History for the charts, oldest first. Last hour by default. */
@@ -122,12 +124,27 @@ export class MonitoringService {
       },
     });
 
+    // One timestamp for the whole tick, taken from the API's clock: the
+    // Prisma default (now()) can be a few ms ahead of it, and a history
+    // request made right after the write would then miss the new measure.
+    const recordedAt = new Date();
     const data = servers.map((s) => {
       if (s.status === ServerStatus.OFFLINE) {
-        return { serverId: s.id, cpuUsage: 0, ramUsage: 0, isUp: false };
+        return {
+          serverId: s.id,
+          cpuUsage: 0,
+          ramUsage: 0,
+          isUp: false,
+          recordedAt,
+        };
       }
       const previous: Usage | null = s.metrics[0] ?? null;
-      return { serverId: s.id, ...nextUsage(previous, random), isUp: true };
+      return {
+        serverId: s.id,
+        ...nextUsage(previous, random),
+        isUp: true,
+        recordedAt,
+      };
     });
 
     if (data.length === 0) {

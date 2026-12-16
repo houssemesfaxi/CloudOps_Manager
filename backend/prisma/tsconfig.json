@@ -1,0 +1,13 @@
+{
+  "//": "Used by ts-node for seed.ts only (npx prisma db seed). Standalone on purpose: the Docker image has prisma/ but not ../tsconfig.json.",
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "target": "ES2023",
+    "esModuleInterop": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "files": ["seed.ts"]
+}

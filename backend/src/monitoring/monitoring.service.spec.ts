@@ -54,6 +54,37 @@ describe('MonitoringService', () => {
     expect(prisma.metric.create).not.toHaveBeenCalled();
   });
 
+  it('records a manual measure, timestamped by the API', async () => {
+    prisma.metric.create.mockResolvedValue({ id: 'm-1' });
+    const before = Date.now();
+
+    await service.record('s-1', { cpuUsage: 12, ramUsage: 34, isUp: true });
+
+    const [[{ data }]] = prisma.metric.create.mock.calls as [
+      [{ data: { serverId: string; cpuUsage: number; recordedAt: Date } }],
+    ];
+    expect(data).toMatchObject({ serverId: 's-1', cpuUsage: 12 });
+    // Same clock as the default "to" of the history, so a chart
+    // refreshed right after the write already shows the new measure.
+    expect(data.recordedAt.getTime()).toBeGreaterThanOrEqual(before);
+    expect(data.recordedAt.getTime()).toBeLessThanOrEqual(Date.now());
+  });
+
+  it('returns the latest measure', async () => {
+    prisma.metric.findFirst.mockResolvedValue({ cpuUsage: 7, isUp: true });
+
+    await expect(service.getLatest('s-1')).resolves.toEqual({
+      cpuUsage: 7,
+      isUp: true,
+    });
+    expect(prisma.metric.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { serverId: 's-1' },
+        orderBy: { recordedAt: 'desc' },
+      }),
+    );
+  });
+
   it('returns the last hour by default, oldest point first', async () => {
     prisma.metric.findMany.mockResolvedValue([
       { cpuUsage: 2 },
@@ -134,10 +165,23 @@ describe('MonitoringService', () => {
         },
       }),
     );
+    const at = expect.any(Date) as unknown;
     expect(prisma.metric.createMany).toHaveBeenCalledWith({
       data: [
-        { serverId: 'a', cpuUsage: 50, ramUsage: 40, isUp: true },
-        { serverId: 'b', cpuUsage: 0, ramUsage: 0, isUp: false },
+        {
+          serverId: 'a',
+          cpuUsage: 50,
+          ramUsage: 40,
+          isUp: true,
+          recordedAt: at,
+        },
+        {
+          serverId: 'b',
+          cpuUsage: 0,
+          ramUsage: 0,
+          isUp: false,
+          recordedAt: at,
+        },
       ],
     });
   });
