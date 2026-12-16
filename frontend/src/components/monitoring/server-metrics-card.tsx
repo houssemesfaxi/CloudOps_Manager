@@ -28,9 +28,10 @@ const MAX_TABLE_ROWS = 200;
 /** CPU/RAM history of one server (GET /monitoring/servers/:id/metrics), refreshed every 30 s. */
 export function ServerMetricsCard({ serverId }: { serverId: string }) {
   const [minutes, setMinutes] = useState(60);
-  // Start of the period, fixed when the period is chosen: the URL stays the
+  // Start of the period, set when another period is chosen: the URL stays the
   // same between two refreshes, and new measures are added at the end.
-  const [from, setFrom] = useState(() => periodStart(60));
+  // Undefined = the API default (last hour): no "now" is read during render.
+  const [from, setFrom] = useState<string | undefined>(undefined);
   const [showTable, setShowTable] = useState(false);
 
   const { data, error, loading, reload } = useApi<MetricsHistory>(
@@ -48,7 +49,7 @@ export function ServerMetricsCard({ serverId }: { serverId: string }) {
 
   function choosePeriod(value: number) {
     setMinutes(value);
-    setFrom(periodStart(value));
+    setFrom(value === 60 ? undefined : periodStart(value));
   }
 
   const points = data?.data ?? [];
@@ -109,7 +110,7 @@ export function ServerMetricsCard({ serverId }: { serverId: string }) {
       ) : (
         <UsageChart
           points={points}
-          from={new Date(from).getTime()}
+          from={new Date(data!.from).getTime()}
           // "to" = the time of the request (the API default: now).
           to={new Date(data!.to).getTime()}
           thresholds={thresholds}
