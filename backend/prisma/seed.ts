@@ -9,6 +9,7 @@
  * on that history (replayed with the same logic as AlertsService.evaluate).
  *
  * - Runs only once: if admin@cloudops.local already exists, nothing is written.
+ * - All or nothing, and safe if two servers run it at the same time.
  * - SEED_RESET=true first EMPTIES EVERY TABLE (all accounts and data), then seeds.
  * - SEED_PASSWORD sets the password of the 4 accounts (default: Password1!).
  *
@@ -509,32 +510,28 @@ function replayAlerts(
 
 // ---------------------------------------------------------------------------
 
-async function wipe() {
+async function wipe(db: Prisma.TransactionClient) {
   // Children first (foreign keys).
-  await prisma.$transaction([
-    prisma.alert.deleteMany(),
-    prisma.alertRule.deleteMany(),
-    prisma.metric.deleteMany(),
-    prisma.application.deleteMany(),
-    prisma.server.deleteMany(),
-    prisma.environment.deleteMany(),
-    prisma.projectMember.deleteMany(),
-    prisma.project.deleteMany(),
-    prisma.user.deleteMany(),
-  ]);
+  await db.alert.deleteMany();
+  await db.alertRule.deleteMany();
+  await db.metric.deleteMany();
+  await db.application.deleteMany();
+  await db.server.deleteMany();
+  await db.environment.deleteMany();
+  await db.projectMember.deleteMany();
+  await db.project.deleteMany();
+  await db.user.deleteMany();
 }
 
-async function main() {
-  if (PASSWORD.length < 8) {
-    throw new Error('SEED_PASSWORD doit contenir au moins 8 caractères.');
-  }
+async function seed(db: Prisma.TransactionClient) {
+  // On AWS two servers start together: the second one waits here, then finds
+  // the data already there. The lock is released at the end of the transaction.
+  await db.$executeRaw`SELECT pg_advisory_xact_lock(20261216)`;
 
   if (RESET) {
     console.log('SEED_RESET=true : suppression de toutes les données...');
-    await wipe();
-  } else if (
-    await prisma.user.findUnique({ where: { email: USERS[0].email } })
-  ) {
+    await wipe(db);
+  } else if (await db.user.findUnique({ where: { email: USERS[0].email } })) {
     console.log(
       `Données de démonstration déjà présentes (${USERS[0].email}). Rien à faire.\n` +
         'Pour tout recréer : SEED_RESET=true npx prisma db seed (vide toutes les tables).',
@@ -548,7 +545,7 @@ async function main() {
   // Accounts
   const userIds = {} as Record<UserKey, string>;
   for (const u of USERS) {
-    const created = await prisma.user.create({
+    const created = await db.user.create({
       data: {
         email: u.email,
         passwordHash,
@@ -564,7 +561,7 @@ async function main() {
   // Projects, members, environments
   const envIds: Record<string, string> = {};
   for (const p of PROJECTS) {
-    const project = await prisma.project.create({
+    const project = await db.project.create({
       data: {
         name: p.name,
         description: p.description,
@@ -595,7 +592,7 @@ async function main() {
   const histories: Record<string, MetricRow[]> = {};
   for (const s of SERVERS) {
     const environmentId = envIds[s.env];
-    const server = await prisma.server.create({
+    const server = await db.server.create({
       data: {
         environmentId,
         name: s.name,
@@ -613,13 +610,13 @@ async function main() {
     });
     serverIds[s.name] = server.id;
     histories[s.name] = history(s, server.id, now);
-    await prisma.metric.createMany({ data: histories[s.name] });
+    await db.metric.createMany({ data: histories[s.name] });
   }
 
   // Rules and the alerts they raised on the history
   const alerts: Prisma.AlertCreateManyInput[] = [];
   for (const r of RULES) {
-    const rule = await prisma.alertRule.create({
+    const rule = await db.alertRule.create({
       data: {
         serverId: r.server ? serverIds[r.server] : null,
         metric: r.metric,
@@ -661,7 +658,7 @@ async function main() {
     .at(-1);
   if (webSpike) ack(webSpike, 3);
 
-  await prisma.alert.createMany({ data: alerts });
+  await db.alert.createMany({ data: alerts });
 
   // Summary
   const count = (s: AlertStatus) => alerts.filter((a) => a.status === s).length;
@@ -681,6 +678,15 @@ async function main() {
       ),
     ].join('\n'),
   );
+}
+
+async function main() {
+  if (PASSWORD.length < 8) {
+    throw new Error('SEED_PASSWORD doit contenir au moins 8 caractères.');
+  }
+
+  // One transaction: all the demo data, or none if something fails.
+  await prisma.$transaction(seed, { maxWait: 10_000, timeout: 120_000 });
 }
 
 main()

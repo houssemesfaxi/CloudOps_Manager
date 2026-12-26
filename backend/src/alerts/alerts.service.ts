@@ -28,7 +28,10 @@ export interface EvaluationResult {
 
 @Injectable()
 export class AlertsService {
-  /** Checks run one after the other, so two of them never open the same alert twice. */
+  /**
+   * Checks run one after the other in this process. Between two API instances,
+   * the unique index "alerts_in_progress_key" prevents duplicate alerts.
+   */
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly prisma: PrismaService) {}
@@ -217,7 +220,10 @@ export class AlertsService {
 
     if (toOpen.length > 0) {
       result.opened = (
-        await this.prisma.alert.createMany({ data: toOpen })
+        await this.prisma.alert.createMany({
+          data: toOpen,
+          skipDuplicates: true, // already opened by another instance
+        })
       ).count;
     }
     if (toResolve.length > 0) {

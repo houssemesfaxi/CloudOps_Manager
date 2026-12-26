@@ -144,6 +144,6 @@ frontend/src/
 
 ## 8. Environnements et déploiement
 - Local : `docker compose up` (db seule en dev, ou stack complète).
-- Démo : VM/VPS avec Docker Compose, reverse proxy Nginx optionnel.
+- Démo : AWS avec Terraform (load balancer, 2 serveurs EC2, RDS PostgreSQL), voir le [schéma](images/aws-architecture.png) et le [guide AWS](demo-guide-aws.md). Docker Compose sur une VM reste possible : [deployment.md](deployment.md).
 - Variables : `.env` (non versionné), `.env.example` (versionné).
 - Bonus visé : GitHub Actions (lint + tests + build des images).

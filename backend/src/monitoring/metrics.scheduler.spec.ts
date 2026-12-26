@@ -4,7 +4,7 @@ import { METRICS_INTERVAL_NAME, MetricsScheduler } from './metrics.scheduler';
 import { MonitoringService } from './monitoring.service';
 
 describe('MetricsScheduler', () => {
-  const monitoring = { simulateAll: jest.fn() };
+  const monitoring = { simulateAll: jest.fn(), claimRun: jest.fn() };
   const registry = new SchedulerRegistry();
 
   const build = (seconds: string | undefined) =>
@@ -13,6 +13,8 @@ describe('MetricsScheduler', () => {
       { get: () => seconds } as unknown as ConfigService,
       registry,
     );
+
+  beforeEach(() => monitoring.claimRun.mockResolvedValue(true));
 
   afterEach(() => {
     if (registry.doesExist('interval', METRICS_INTERVAL_NAME)) {
@@ -38,12 +40,21 @@ describe('MetricsScheduler', () => {
     );
     const scheduler = build('30');
 
-    const first = scheduler.tick();
-    await scheduler.tick(); // skipped
+    const first = scheduler.tick(30);
+    await scheduler.tick(30); // skipped
     finish(1);
     await first;
 
     expect(monitoring.simulateAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes nothing when another instance has the round', async () => {
+    monitoring.claimRun.mockResolvedValue(false);
+
+    await build('30').tick(30);
+
+    expect(monitoring.claimRun).toHaveBeenCalledWith(METRICS_INTERVAL_NAME, 30);
+    expect(monitoring.simulateAll).not.toHaveBeenCalled();
   });
 
   it('survives a database error', async () => {
@@ -53,6 +64,6 @@ describe('MetricsScheduler', () => {
       .spyOn(scheduler['logger'], 'error')
       .mockImplementation(() => undefined);
 
-    await expect(scheduler.tick()).resolves.toBeUndefined();
+    await expect(scheduler.tick(30)).resolves.toBeUndefined();
   });
 });

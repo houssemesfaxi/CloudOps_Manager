@@ -102,6 +102,7 @@ describe('AlertsService', () => {
             message: 'CPU à 95 % (seuil > 90 %)',
           },
         ],
+        skipDuplicates: true,
       });
     });
 
@@ -150,6 +151,7 @@ describe('AlertsService', () => {
       expect(res).toEqual({ checked: 3, opened: 1, resolved: 0 });
       expect(prisma.alert.createMany).toHaveBeenCalledWith({
         data: [expect.objectContaining({ ruleId: 'only-s2', serverId: 's-2' })],
+        skipDuplicates: true,
       });
     });
 

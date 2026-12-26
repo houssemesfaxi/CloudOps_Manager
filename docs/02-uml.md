@@ -142,7 +142,7 @@ erDiagram
     }
 ```
 
-**9 entités** (≥ 8 exigées) : User, Project, ProjectMember, Environment, Server, Application, Metric, AlertRule, Alert.
+**9 entités** (≥ 8 exigées) : User, Project, ProjectMember, Environment, Server, Application, Metric, AlertRule, Alert. S'y ajoute une table technique, `scheduler_runs` : elle évite que deux copies de l'API enregistrent la même mesure.
 
 ## 3. Diagramme de classes (couche backend NestJS)
 

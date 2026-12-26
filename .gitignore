@@ -25,3 +25,10 @@ Thumbs.db
 
 # Prisma / divers
 *.tsbuildinfo
+
+# Terraform (the state and the plan contain passwords)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars

@@ -1,60 +1,62 @@
 # CloudOps Manager
 
-Plateforme web full-stack de gestion de projets, serveurs et applications cloud, avec supervision (CPU/RAM), alertes et dashboard.
+**CloudOps Manager est une plateforme web qui centralise la gestion des projets, des serveurs et des applications cloud d'une équipe.** Elle suit la charge CPU et RAM des serveurs, déclenche des alertes quand un seuil est dépassé et résume l'état du parc dans un tableau de bord.
 
-**Stack** : Next.js 16 (App Router, TypeScript, Tailwind) · NestJS 11 (REST, Swagger) · PostgreSQL 16 + Prisma 6 · JWT + rôles · Docker Compose · Jest + Supertest
+![Architecture AWS : le trafic passe par le load balancer vers deux serveurs, puis PostgreSQL ; un serveur en panne est remplacé](docs/images/aws-architecture.gif)
 
-## Équipe
+*Architecture sur AWS : un load balancer public, deux serveurs EC2 dans deux zones (Next.js + NestJS) et une base RDS PostgreSQL privée. Si un serveur tombe, le site reste en ligne et le serveur est remplacé automatiquement. [Voir l'image fixe](docs/images/aws-architecture.png).*
 
-| Membre | Modules |
+**Stack** : Next.js 16 · NestJS 11 · TypeScript · PostgreSQL 16 + Prisma 6 · Tailwind · Docker · Terraform + AWS · Jest + Supertest
+
+## Fonctionnalités
+
+- **Projets et environnements** : projets, membres, environnements dev, staging et prod
+- **Serveurs et applications** : inventaire AWS, Azure, GCP, OVH et on-premise, avec recherche, filtres et statuts
+- **Monitoring** : graphiques CPU/RAM et disponibilité ; les mesures sont simulées toutes les 30 s
+- **Alertes** : règles de seuil, déclenchement automatique, prise en charge et résolution
+- **Tableau de bord** : compteurs et graphiques, filtrables par projet, environnement et période
+- **Sécurité** : connexion par JWT et trois rôles, Admin, DevOps et Viewer ([permissions](docs/01-analyse-besoins.md))
+
+## Démarrage rapide avec Docker
+
+Prérequis : Docker Desktop.
+
+```bash
+cp .env.example .env                             # modifier POSTGRES_PASSWORD et JWT_SECRET
+docker compose up -d --build                     # base + API + frontend
+docker compose exec backend npx prisma db seed   # optionnel : données de démonstration
+```
+
+| Service | URL |
 |---|---|
-| Étudiant A — Houssem Eddine | Socle backend, authentification, utilisateurs, projets, environnements, dashboard, Docker |
-| Étudiant B — Houssem Ben Chabbeh | Serveurs, applications, monitoring, alertes, socle frontend |
+| Frontend | http://localhost:3000 |
+| API | http://localhost:3001/api/v1 |
+| Swagger | http://localhost:3001/api/docs |
+| Santé de l'API | http://localhost:3001/api/v1/health |
 
-Détail dans [docs/04-repartition-planning.md](docs/04-repartition-planning.md).
+Avec les données de démonstration, se connecter avec `admin@cloudops.local` et `Password1!`. Sans elles, le **premier compte inscrit** devient **ADMIN** ; les suivants sont **VIEWER**.
 
-## Structure du dépôt
+- L'API applique les migrations Prisma à chaque démarrage.
+- Les données restent dans le volume `pgdata` après `docker compose down` ; `docker compose down -v` les supprime.
+- `NEXT_PUBLIC_API_URL` est écrit dans le frontend **au build** : après l'avoir changé, relancer `docker compose up -d --build frontend`.
 
-```
-CloudOps_Manager/
-├── backend/                # API NestJS
-│   ├── prisma/             # schema.prisma, migrations, seed.ts (données de démo)
-│   ├── src/
-│   │   ├── common/         # décorateurs, guards, filtre d'exceptions, pagination
-│   │   ├── prisma/         # PrismaService (module global)
-│   │   ├── auth/           # register, login, me (JWT)
-│   │   ├── users/          # profil + gestion des utilisateurs (Admin)
-│   │   ├── projects/       # projets et membres
-│   │   ├── environments/   # environnements d'un projet (dev, staging, prod)
-│   │   ├── servers/        # CRUD serveurs
-│   │   ├── applications/   # applications déployées sur les serveurs
-│   │   ├── monitoring/     # mesures CPU/RAM, simulation planifiée, disponibilité
-│   │   ├── alerts/         # règles d'alerte, incidents, vérification planifiée
-│   │   ├── dashboard/      # compteurs et graphiques agrégés
-│   │   └── health/         # GET /health
-│   └── test/               # tests e2e (Supertest, vraie base)
-├── frontend/               # Application Next.js
-│   └── src/
-│       ├── app/            # pages : (auth) connexion/inscription, (dashboard) pages protégées
-│       ├── components/     # composants par module + ui/ (boutons, tableaux, modales) + charts/
-│       ├── hooks/          # useApi (chargement, rafraîchissement périodique)
-│       ├── lib/            # client API, session, permissions, formats
-│       └── types/          # types des réponses de l'API
-├── docs/                   # Analyse, UML, architecture, planning, workflow Git
-├── docker-compose.yml      # PostgreSQL + API + frontend (backend/Dockerfile, frontend/Dockerfile)
-└── .env.example
+## Déployer sur AWS
+
+Prérequis : AWS CLI avec des identifiants valides (AWS Academy Learner Lab), Terraform 1.11+, Docker Desktop démarré, PowerShell.
+
+```powershell
+.\infra\deploy.ps1            # tout créer ; affiche l'adresse du site et le mot de passe des comptes de démo
+.\infra\deploy.ps1 -Public    # même chose, site ouvert à tous (sinon : votre adresse IP seulement)
+.\infra\destroy.ps1           # tout supprimer après la séance
 ```
 
-## Documentation
+- **Coût** : environ 0,11 $ par heure tant que l'architecture est en place. Toujours finir par `destroy.ps1`.
+- **Secrets** : générés par Terraform et lus par les serveurs dans Parameter Store. L'état Terraform, qui les contient, est dans un bucket S3 privé et chiffré, jamais dans Git.
+- **Limites** : HTTP seulement (le Learner Lab refuse CloudFront et il n'y a pas de nom de domaine), base sur une seule zone.
 
-- [01 — Analyse des besoins](docs/01-analyse-besoins.md)
-- [02 — Modélisation UML](docs/02-uml.md)
-- [03 — Architecture](docs/03-architecture.md)
-- [04 — Répartition et planning](docs/04-repartition-planning.md)
-- [05 — Workflow Git](docs/05-git-workflow.md)
-- [Déploiement Docker sur une VM](docs/deployment.md)
+Déroulé complet, démonstration de panne et problèmes fréquents : [docs/demo-guide-aws.md](docs/demo-guide-aws.md).
 
-## Installation
+## Développement local
 
 Prérequis : Node.js 20+, npm, Docker Desktop.
 
@@ -80,16 +82,27 @@ npm install
 npm run dev
 ```
 
-| Service | URL |
+<details>
+<summary>Scripts du backend et tests</summary>
+
+| Commande | Rôle |
 |---|---|
-| Frontend | http://localhost:3000 |
-| API | http://localhost:3001/api/v1 |
-| Swagger | http://localhost:3001/api/docs |
-| Santé de l'API | http://localhost:3001/api/v1/health |
+| `npm run start:dev` | API en mode watch |
+| `npm run build` | Compilation |
+| `npm run lint` | ESLint + Prettier |
+| `npm test` | Tests unitaires (Jest) |
+| `npm run test:e2e` | Tests e2e (base de données démarrée et migrée) |
+| `npm run prisma:migrate` | Créer une nouvelle migration (développement) |
+| `npm run prisma:studio` | Interface web pour consulter la base |
+| `npm run db:seed` | Données de démonstration (`prisma/seed.ts`) |
+| `npm run test:cov` | Tests unitaires avec couverture (`coverage/`) |
 
-Le **premier compte inscrit** devient automatiquement **ADMIN** ; les suivants sont **VIEWER**.
+</details>
 
-## Données de démonstration (seed)
+## Données de démonstration
+
+<details>
+<summary>Comptes, contenu et réinitialisation</summary>
 
 ```bash
 cd backend
@@ -111,37 +124,14 @@ Le seed ne s'exécute qu'une fois : si `admin@cloudops.local` existe déjà, il 
 `SEED_RESET=true npm run db:seed` **vide toutes les tables** (y compris les comptes créés à la main) puis recrée les données.
 Après le seed, la simulation (toutes les 30 s) et la vérification des alertes (toutes les 60 s) continuent à partir de ces données.
 
-## Lancer avec Docker (tout en conteneurs)
-
-```bash
-cp .env.example .env            # modifier POSTGRES_PASSWORD et JWT_SECRET
-docker compose up -d --build    # base + API + frontend
-docker compose ps               # les 3 services doivent être "healthy" / "running"
-docker compose logs -f backend  # logs de l'API (migrations appliquées au démarrage)
-docker compose exec backend npx prisma db seed   # optionnel : données de démonstration
-```
-
-L'API applique les migrations Prisma (`prisma migrate deploy`) à chaque démarrage. Les données restent dans le volume `pgdata` après `docker compose down` (`docker compose down -v` les supprime).
-`NEXT_PUBLIC_API_URL` est écrit dans le frontend **au build** : après l'avoir changé, relancer `docker compose up -d --build frontend`.
-Déploiement sur une VM : [docs/deployment.md](docs/deployment.md).
-
-## Scripts backend
-
-| Commande | Rôle |
-|---|---|
-| `npm run start:dev` | API en mode watch |
-| `npm run build` | Compilation |
-| `npm run lint` | ESLint + Prettier |
-| `npm test` | Tests unitaires (Jest) |
-| `npm run test:e2e` | Tests e2e (base de données démarrée et migrée) |
-| `npm run prisma:migrate` | Créer une nouvelle migration (développement) |
-| `npm run prisma:studio` | Interface web pour consulter la base |
-| `npm run db:seed` | Données de démonstration (`prisma/seed.ts`) |
-| `npm run test:cov` | Tests unitaires avec couverture (`coverage/`) |
+</details>
 
 ## Variables d'environnement
 
 Modèle : [.env.example](.env.example). Copié à la racine (`.env`, lu par Docker Compose) et dans `backend/` (`backend/.env`, lu par l'API et Prisma).
+
+<details>
+<summary>Liste des variables</summary>
 
 | Variable | Rôle | Défaut |
 |---|---|---|
@@ -161,9 +151,14 @@ Modèle : [.env.example](.env.example). Copié à la racine (`.env`, lu par Dock
 
 Les tests e2e mettent eux-mêmes `METRICS_INTERVAL_SECONDS` et `ALERTS_INTERVAL_SECONDS` à `0`.
 
-## API disponible
+</details>
 
-Toutes les routes sont préfixées par `/api/v1` et demandent un jeton `Authorization: Bearer <token>`, sauf celles marquées *public*.
+## API
+
+Toutes les routes sont préfixées par `/api/v1` et demandent un jeton `Authorization: Bearer <token>`, sauf celles marquées *public*. Documentation interactive : Swagger, sur `/api/docs`.
+
+<details>
+<summary>Liste des routes</summary>
 
 | Module | Routes | Accès |
 |---|---|---|
@@ -194,23 +189,61 @@ Toutes les routes sont préfixées par `/api/v1` et demandent un jeton `Authoriz
 
 Format d'erreur commun : `{ statusCode, message, error, timestamp, path }`.
 
-## Rôles
+</details>
 
-Admin · DevOps · Viewer — matrice des permissions dans [docs/01-analyse-besoins.md](docs/01-analyse-besoins.md).
+## Structure du dépôt
 
-## Avancement
+<details>
+<summary>Arborescence</summary>
 
-- [x] Semaine 1 — Analyse, UML, architecture, repository, initialisation backend et frontend
-- [x] Semaine 2 — Prisma, modèles de données et migrations (projets et monitoring)
-- [x] Semaine 3 — JWT, guards, rôles, validation, Swagger, utilisateurs, CRUD serveurs
-- [x] Semaine 3 — Projets / environnements, applications
-- [x] Semaine 4 — Interface Next.js, authentification, pages serveurs
-- [x] Semaine 5 — Pages projets et applications, monitoring (scheduler CPU/RAM)
-- [x] Semaine 6 — Alertes, dashboard
-- [x] Semaine 7 — Docker, seed, variables d'environnement, tests
-- [ ] Semaine 7 — Déploiement sur une VM
-- [ ] Semaine 8 — Rapport et soutenance
+```
+CloudOps_Manager/
+├── backend/                # API NestJS
+│   ├── prisma/             # schema.prisma, migrations, seed.ts (données de démo)
+│   ├── src/
+│   │   ├── common/         # décorateurs, guards, filtre d'exceptions, pagination
+│   │   ├── prisma/         # PrismaService (module global)
+│   │   ├── auth/           # register, login, me (JWT)
+│   │   ├── users/          # profil + gestion des utilisateurs (Admin)
+│   │   ├── projects/       # projets et membres
+│   │   ├── environments/   # environnements d'un projet (dev, staging, prod)
+│   │   ├── servers/        # CRUD serveurs
+│   │   ├── applications/   # applications déployées sur les serveurs
+│   │   ├── monitoring/     # mesures CPU/RAM, simulation planifiée, disponibilité
+│   │   ├── alerts/         # règles d'alerte, incidents, vérification planifiée
+│   │   ├── dashboard/      # compteurs et graphiques agrégés
+│   │   └── health/         # GET /health
+│   └── test/               # tests e2e (Supertest, vraie base)
+├── frontend/               # Application Next.js
+│   └── src/
+│       ├── app/            # pages : (auth) connexion/inscription, (dashboard) pages protégées
+│       ├── components/     # composants par module + ui/ (boutons, tableaux, modales) + charts/
+│       ├── hooks/          # useApi (chargement, rafraîchissement périodique)
+│       ├── lib/            # client API, session, permissions, formats
+│       └── types/          # types des réponses de l'API
+├── infra/                  # Déploiement AWS (Terraform)
+│   ├── deploy.ps1          # une commande : crée toute l'architecture
+│   ├── destroy.ps1         # supprime tout et vérifie qu'il ne reste rien
+│   ├── registry/           # images Docker (ECR)
+│   └── app/                # réseau, sécurité, base, load balancer, serveurs
+├── docs/                   # Analyse, UML, architecture, planning, guides de démonstration
+├── docker-compose.yml      # PostgreSQL + API + frontend (backend/Dockerfile, frontend/Dockerfile)
+└── .env.example
+```
 
-## Workflow Git
+</details>
 
-Branches `feature/*`, `chore/*`, `fix/*` → Pull Request relue par l'autre membre → `develop` → `main`. Commits au format Conventional Commits. Voir [docs/05-git-workflow.md](docs/05-git-workflow.md).
+## Documentation
+
+- [01 — Analyse des besoins](docs/01-analyse-besoins.md)
+- [02 — Modélisation UML](docs/02-uml.md)
+- [03 — Architecture](docs/03-architecture.md)
+- [04 — Répartition et planning](docs/04-repartition-planning.md)
+- [05 — Workflow Git](docs/05-git-workflow.md)
+- [Déploiement Docker sur une VM](docs/deployment.md)
+- [Guide de démonstration : en local](docs/demo-guide.md)
+- [Guide de démonstration : sur AWS](docs/demo-guide-aws.md)
+
+## Équipe
+
+Projet réalisé par **Houssem Eddine** et **Houssem Ben Chabbeh**.
