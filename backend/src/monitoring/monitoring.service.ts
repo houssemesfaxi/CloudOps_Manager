@@ -104,6 +104,22 @@ export class MonitoringService {
   }
 
   /**
+   * True if this process may do the job now. With several API instances, every
+   * timer fires but only one instance gets the row, in a single atomic query.
+   * 90 % of the interval: with 100 %, a timer that fires a few ms early would
+   * be refused and a whole round of measures would be missing.
+   */
+  async claimRun(name: string, intervalSeconds: number): Promise<boolean> {
+    const rows = await this.prisma.$queryRaw<{ name: string }[]>`
+      INSERT INTO "scheduler_runs" ("name", "lastRun") VALUES (${name}, now())
+      ON CONFLICT ("name") DO UPDATE SET "lastRun" = now()
+      WHERE "scheduler_runs"."lastRun"
+        < now() - make_interval(secs => ${intervalSeconds * 0.9}::double precision)
+      RETURNING "name"`;
+    return rows.length > 0;
+  }
+
+  /**
    * One simulated measure per monitored server (called by the scheduler).
    * ACTIVE: CPU/RAM random walk, up. OFFLINE: down, 0 %.
    * STOPPED and MAINTENANCE are planned stops: no measure, so they do not
@@ -111,6 +127,23 @@ export class MonitoringService {
    * Returns the number of measures written.
    */
   async simulateAll(random: () => number = Math.random): Promise<number> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.writeRound(random);
+      } catch (e) {
+        // P2003: a server was deleted between the read and the write, which
+        // cancels the whole insert. Read the servers again and retry.
+        const deleted =
+          e instanceof Prisma.PrismaClientKnownRequestError &&
+          e.code === 'P2003';
+        if (!deleted || attempt === 3) {
+          throw e;
+        }
+      }
+    }
+  }
+
+  private async writeRound(random: () => number): Promise<number> {
     const servers = await this.prisma.server.findMany({
       where: { status: { in: [ServerStatus.ACTIVE, ServerStatus.OFFLINE] } },
       select: {

@@ -202,6 +202,15 @@ model Metric {
   @@map("metrics")
 }
 
+// Last run of a scheduled job. When several API instances share the database,
+// the one that updates the row does the job (MonitoringService.claimRun).
+model SchedulerRun {
+  name    String   @id
+  lastRun DateTime @db.Timestamptz(3)
+
+  @@map("scheduler_runs")
+}
+
 // "Alert when CPU > 90 %". serverId null = rule applies to every server.
 model AlertRule {
   id        String        @id @default(uuid()) @db.Uuid
@@ -222,6 +231,8 @@ model AlertRule {
 }
 
 // One incident raised by a rule. Kept as history even if the rule is deleted.
+// The database also has a partial unique index that Prisma cannot describe:
+// one OPEN or ACKNOWLEDGED alert at most per (ruleId, serverId).
 model Alert {
   id               String        @id @default(uuid()) @db.Uuid
   ruleId           String?       @db.Uuid

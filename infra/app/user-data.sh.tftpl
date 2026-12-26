@@ -1,0 +1,53 @@
+#!/bin/bash
+# Runs once, when a server starts. Log: /var/log/cloudops-boot.log
+set -euo pipefail
+exec > >(tee /var/log/cloudops-boot.log) 2>&1
+
+export AWS_DEFAULT_REGION=${region}
+
+# Tries a command every 5 s, for 5 minutes at most.
+retry() {
+  for _ in $(seq 60); do
+    "$@" && return 0
+    sleep 5
+  done
+  echo "FAILED: $*" >&2
+  return 1
+}
+param() {
+  retry aws ssm get-parameter --name "/cloudops/$1" --with-decryption --query Parameter.Value --output text
+}
+
+echo "== Docker"
+retry dnf install -y -q docker
+systemctl enable --now docker
+
+echo "== Secrets"
+umask 077
+DATABASE_URL=$(param database-url)
+JWT_SECRET=$(param jwt-secret)
+SEED_PASSWORD=$(param demo-password)
+export SEED_PASSWORD
+cat > /etc/cloudops.env <<ENV
+DATABASE_URL=$DATABASE_URL
+JWT_SECRET=$JWT_SECRET
+JWT_EXPIRES_IN=1h
+METRICS_INTERVAL_SECONDS=30
+ALERTS_INTERVAL_SECONDS=60
+ENV
+
+echo "== Images"
+aws ecr get-login-password | docker login --username AWS --password-stdin ${registry}
+retry docker pull -q ${backend}
+retry docker pull -q ${frontend}
+
+# Before the API opens: the first account created on an empty database becomes
+# ADMIN. Both servers may run this at the same time, the second one finds the work done.
+echo "== Database"
+retry docker run --rm --env-file /etc/cloudops.env ${backend} npx prisma migrate deploy
+retry docker run --rm --env-file /etc/cloudops.env -e SEED_PASSWORD ${backend} npx prisma db seed
+
+echo "== Start"
+docker run -d --name api --restart always -p 3001:3001 --env-file /etc/cloudops.env ${backend} node dist/main
+docker run -d --name web --restart always -p 3000:3000 ${frontend}
+echo "== Ready"

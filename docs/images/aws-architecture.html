@@ -1,0 +1,235 @@
+<!doctype html>
+<!--
+  Source of aws-architecture.png and aws-architecture.gif.
+  Open it in a browser: the scenario plays in a loop. "?still" shows the full picture.
+  Export both images: python render-aws-architecture.py
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>CloudOps Manager - AWS architecture</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #000; }
+  #stage { position: relative; width: 1200px; height: 930px; background: #000; color: #e8e8e8;
+    font: 13px Consolas, "DejaVu Sans Mono", monospace; border: 1px solid #1c1c1c; overflow: hidden; }
+  .corner { position: absolute; width: 16px; height: 16px; border: 2px solid #8a8a8a; z-index: 2; }
+  .tl { top: 7px; left: 7px; border-right: 0; border-bottom: 0; }
+  .tr { top: 7px; right: 7px; border-left: 0; border-bottom: 0; }
+  .bl { bottom: 7px; left: 7px; border-right: 0; border-top: 0; }
+  .br { bottom: 7px; right: 7px; border-left: 0; border-top: 0; }
+  header { height: 40px; padding: 12px 16px; display: flex; justify-content: space-between;
+    border-bottom: 1px solid #1c1c1c; font-size: 11px; letter-spacing: 1.6px; }
+  header .live { color: #777; } header .live::before { content: "●"; color: #22c55e; margin-right: 8px; }
+  nav { height: 56px; padding: 12px 16px; display: flex; gap: 8px; border-bottom: 1px solid #1c1c1c; }
+  nav span { border: 1px solid #262626; color: #8a8a8a; padding: 9px 12px; height: 31px; font-size: 11px;
+    line-height: 11px; font-weight: 700; letter-spacing: 1.4px; }
+  nav span.on { border-color: #15803d; background: #06210f; color: #22c55e; }
+  svg { position: absolute; left: 0; top: 0; }
+  footer { position: absolute; left: 0; right: 0; bottom: 0; height: 78px; border-top: 1px solid #1c1c1c;
+    padding: 0 28px 0 16px; display: flex; align-items: center; gap: 6px; background: #000; }
+  footer b { flex: none; width: 26px; height: 26px; border: 1px solid #333; color: #8a8a8a; font-size: 10px;
+    line-height: 24px; text-align: center; }
+  footer b.on { background: #fff; color: #000; border-color: #fff; }
+  footer p { margin: 0 0 0 7px; font-size: 14.5px; line-height: 21px; }
+  footer ol { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 5px 22px; font-size: 12px; color: #bdbdbd; width: 100%; }
+  footer li i { font-style: normal; color: #22c55e; font-weight: 700; margin-right: 6px; }
+  text { font-family: Consolas, "DejaVu Sans Mono", monospace; }
+  .t { font-size: 12.5px; fill: #fff; } .s { font-size: 10.5px; fill: #9a9a9a; }
+  .z { font-size: 11.5px; font-weight: 700; }
+  .wire { fill: none; stroke: #e8e8e8; stroke-width: 1.4; marker-end: url(#arrow); }
+  .wire.bad { stroke: #ef4444; stroke-dasharray: 4 5; marker-end: none; }
+  .wire.boot { stroke: #38bdf8; stroke-dasharray: 5 4; marker-end: url(#arrowBlue); }
+  .ico { fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+  <header><span>CLOUDOPS_MANAGER // AWS_HOSTING · THREE-TIER VPC</span><span class="live">FINAL_DESIGN</span></header>
+  <nav id="tabs"></nav>
+  <svg id="svg" width="1200" height="852" viewBox="0 0 1200 852">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 10 5 0 10z" fill="#fff" /></marker>
+      <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 10 5 0 10z" fill="#38bdf8" /></marker>
+    </defs>
+
+    <!-- Zones -->
+    <g fill="none">
+      <rect x="21" y="194" width="1158" height="646" rx="6" stroke="#b45f06" />
+      <rect x="51" y="336" width="1098" height="494" rx="6" stroke="#6b3fc4" />
+      <rect x="76" y="366" width="509" height="454" rx="6" stroke="#2f86ad" stroke-dasharray="6 4" />
+      <rect x="615" y="366" width="509" height="454" rx="6" stroke="#2f86ad" stroke-dasharray="6 4" />
+      <g stroke="#15803d" fill="#020c05"><rect x="96" y="394" width="469" height="88" rx="6" /><rect x="635" y="394" width="469" height="88" rx="6" /></g>
+      <g stroke="#1f8f7f" fill="#020b0b">
+        <rect x="96" y="500" width="469" height="162" rx="6" /><rect x="635" y="500" width="469" height="162" rx="6" />
+        <rect x="96" y="680" width="469" height="128" rx="6" /><rect x="635" y="680" width="469" height="128" rx="6" />
+      </g>
+      <rect x="131" y="524" width="938" height="126" rx="6" stroke="#b45f06" stroke-dasharray="6 4" fill="#ff8c0010" />
+    </g>
+    <g class="z">
+      <text x="30" y="211" fill="#ff9330">AWS Cloud · us-east-1</text>
+      <text x="60" y="353" fill="#9b6bff">VPC cloudops-vpc 10.0.0.0/16</text>
+      <text x="85" y="382" fill="#5cc3f0">Availability Zone us-east-1a</text>
+      <text x="624" y="382" fill="#5cc3f0">Availability Zone us-east-1b</text>
+      <g fill="#2fce72"><text x="105" y="411">public-a 10.0.1.0/24</text><text x="644" y="411">public-b 10.0.2.0/24</text></g>
+      <g fill="#4fd8c4">
+        <text x="105" y="516">app-a 10.0.11.0/24 · ALB only</text><text x="644" y="516">app-b 10.0.12.0/24 · ALB only</text>
+        <text x="105" y="697">db-a 10.0.21.0/24 · private</text><text x="644" y="697">db-b 10.0.22.0/24 · private</text>
+      </g>
+      <text id="asg" x="140" y="643"></text>
+    </g>
+
+    <g id="wires"></g>
+    <g id="nodes"></g>
+    <g id="dots"></g>
+    <g id="labels"></g>
+  </svg>
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const A = 330, B = 870; // x of the two instances
+const WIRES = {
+  user: { d: "M600 168V313", label: ["HTTP 80", 592, 258, "end"] },
+  igw:  { d: "M600 358V414" },
+  albA: { d: `M600 460V491H${A}V538` },
+  albB: { d: `M600 460V491H${B}V538` },
+  dbA:  { d: `M${A} 622V712`, chip: ["5432", A, 671] },
+  dbB:  { d: `M${B} 622V671H420L354 720`, chip: ["5432", 700, 671] },
+  boot: { d: "M1116 262H1137V563H1034", cls: "boot" },
+};
+const square = (x, y, c, inner) => `<g transform="translate(${x - 21} ${y - 21})"><rect width="42" height="42" fill="${c}"/><g class="ico">${inner}</g></g>`;
+const ICON = {
+  users: `<g transform="translate(580 122)" class="ico"><circle cx="11" cy="8" r="6.5"/><circle cx="29" cy="8" r="6.5"/><path d="M1 27c0-7 4-11 10-11 2 0 4 .6 5.500 1.600M39 27c0-7-4-11-10-11-2 0-4 .6-5.500 1.600M1 27h7M32 27h7"/><circle cx="20" cy="21" r="6.500"/><path d="M10 40c0-7 4-11 10-11s10 4 10 11z"/></g>`,
+  igw: `<circle cx="600" cy="336" r="19" fill="#000" stroke="#8c4fff" stroke-width="2"/><path d="M590 346v-10a10 10 0 0 1 20 0v10h-5v-10a5 5 0 0 0-10 0v10z" fill="none" stroke="#a97bff" stroke-width="1.700"/>`,
+  alb: square(600, 438, "#8c4fff", `<circle cx="14" cy="21" r="7"/><path d="M21 21h9M20 17l9-6M20 25l9 6"/><circle cx="32" cy="10" r="3"/><circle cx="33" cy="21" r="3"/><circle cx="32" cy="32" r="3"/>`),
+  ec2: (x, c) => square(x, 563, c, `<path d="M14 8h20v20h-5M8 14h20v20H8z"/><path d="M13 19h10v10H13z M16 19v-3M20 19v-3M16 32v-3M20 32v-3M10 22h3M10 26h3M23 22h3M23 26h3"/>`),
+  rds: square(A, 736, "#c026d3", `<ellipse cx="21" cy="14" rx="8" ry="3"/><path d="M13 14v14c0 1.700 3.500 3 8 3s8-1.300 8-3V14M13 21c0 1.700 3.500 3 8 3s8-1.300 8-3"/><path d="M6 11V6h5M31 6h5v5M36 31v5h-5M11 36H6v-5"/>`),
+  ecr: square(935, 254, "#ed7100", `<path d="M21 7 33 14v14l-12 7-12-7V14zM9 14l12 7 12-7M21 21v14"/>`),
+  ssm: square(1055, 254, "#e7157b", `<circle cx="15" cy="16" r="6"/><path d="M19.500 20.500 33 34M28 29l4-4M24 25l4-4"/>`),
+  s3: square(150, 254, "#4d8f1c", `<ellipse cx="21" cy="11" rx="12" ry="4"/><path d="M9 11l3 20c0 2 4 4 9 4s9-2 9-4l3-20"/>`),
+};
+const text = (x, y, t, s, anchor = "start") =>
+  `<text class="t" x="${x}" y="${y}" text-anchor="${anchor}">${t}</text>${s ? `<text class="s" x="${x}" y="${y + 14}" text-anchor="${anchor}">${s}</text>` : ""}`;
+
+/** One EC2 instance. state: ok | failed | starting */
+function instance(x, state, hot) {
+  const c = { ok: "#ed7100", failed: "#3a0d0d", starting: "#0b2a3a" }[state];
+  const line = { ok: hot ? "#22c55e" : "#5a3a12", failed: "#7f1d1d", starting: "#1b6c8f" }[state];
+  const chip = (y, t) => `<rect x="${x + 34}" y="${y}" width="122" height="19" fill="#0a0602" stroke="${line}"/><text x="${x + 42}" y="${y + 13}" font-size="11" fill="${state === "ok" ? "#fff" : "#8a8a8a"}" ${state === "failed" ? 'text-decoration="line-through"' : ""}>${t}</text>`;
+  const name = { ok: ["EC2 t3.small", "#fff"], failed: ["FAILED · health check", "#f87171"], starting: ["NEW EC2 · starting", "#7dd3fc"] }[state];
+  const mark = state === "failed"
+    ? `<path d="M${x - 24} 539l48 48M${x + 24} 539l-48 48" stroke="#ef4444" stroke-width="3"/>`
+    : state === "starting" ? `<rect x="${x - 24}" y="539" width="48" height="48" fill="none" stroke="#38bdf8" stroke-dasharray="5 4"/>` : "";
+  return ICON.ec2(x, c) + mark + chip(543, "Next.js  :3000") + chip(565, "NestJS   :3001") +
+    `<text class="t" x="${x}" y="605" text-anchor="middle" style="fill:${name[1]}">${name[0]}</text>`;
+}
+
+const NODES = {
+  users: () => ICON.users + text(628, 141, "Users", "browser"),
+  igw: () => ICON.igw + `<rect x="622" y="327" width="118" height="18" fill="#000"/>` + text(628, 340, "Internet gateway"),
+  alb: () => ICON.alb + text(646, 437, "Application Load Balancer", "/api/* → NestJS :3001 · default → Next.js :3000"),
+  ec2a: (s) => instance(A, "ok", s.hot),
+  ec2b: (s) => instance(B, s.b, s.hot),
+  rds: () => ICON.rds + text(360, 733, "RDS PostgreSQL 16", "db.t3.micro · single-AZ · TLS"),
+  standby: () => `<rect x="${B - 21}" y="715" width="42" height="42" rx="4" fill="none" stroke="#3a3a3a"/><text x="${B}" y="740" font-size="11" fill="#777" text-anchor="middle">N/A</text>` +
+    text(900, 733, "No Multi-AZ standby", "lab limit · lower cost"),
+  boot: () => `<rect x="874" y="206" width="242" height="112" rx="6" fill="none" stroke="#1b6c8f" stroke-dasharray="5 4"/><text x="884" y="222" font-size="10.500" fill="#7dd3fc">read by EC2 at boot, via the IGW</text>` +
+    ICON.ecr + ICON.ssm + text(935, 291, "ECR", "Docker images", "middle") + text(1055, 291, "Parameter Store", "secrets", "middle"),
+  s3: () => ICON.s3 + text(180, 251, "S3 bucket", "Terraform state + lock"),
+};
+
+const GREEN = "#22c55e", AMBER = "#fbbf24", BLUE = "#38bdf8";
+// Requests are green, answers are amber and go the other way, boot downloads are blue.
+const dn = (w) => [w, GREEN, 1], up = (w) => [w, AMBER, -1];
+const PATH_A = ["user", "igw", "albA", "dbA"], PATH_AB = [...PATH_A, "albB", "dbB"];
+const ALL = ["users", "igw", "alb", "ec2a", "ec2b", "rds"];
+const both = (wires) => wires.flatMap((w) => [dn(w), up(w)]);
+const STEPS = [
+  { tab: 0, on: ["users", "igw", "alb"], wires: ["user", "igw"], flow: [dn("user"), dn("igw")],
+    say: "The user opens the site. The load balancer is the only public entry point." },
+  { tab: 0, on: ["users", "igw", "alb", "ec2a", "ec2b"], wires: ["user", "igw", "albA", "albB"], hot: true,
+    flow: [dn("user"), dn("igw"), dn("albA"), dn("albB")],
+    say: "It shares the traffic between two instances in two zones: pages go to Next.js on 3000, /api/* goes to NestJS on 3001." },
+  { tab: 0, on: ALL, wires: PATH_AB, hot: true, flow: both(PATH_AB),
+    say: "NestJS reads and writes in the private PostgreSQL database on port 5432, then the answer goes back to the user (amber)." },
+  { tab: 1, on: ALL, wires: PATH_A, b: "failed", flow: both(PATH_A),
+    say: "One instance fails its health check. The load balancer sends all traffic to the other one: the site stays online." },
+  { tab: 2, on: [...ALL, "boot"], wires: [...PATH_A, "boot"], b: "starting", flow: [...both(PATH_A), ["boot", BLUE, 1]],
+    say: "The Auto Scaling group starts a replacement. It downloads its Docker images from ECR and its secrets from Parameter Store." },
+  { tab: 2, on: ALL, wires: PATH_AB, hot: true, flow: both(PATH_AB),
+    say: "The new instance passes its health checks and gets traffic again. Back to two instances, with no manual action." },
+];
+const STEP_SECONDS = 4;
+const LEGEND = ["HTTP from the browser to the load balancer", "Pages → :3000, /api/* → :3001", "A failed instance is replaced",
+  "SQL over TLS, database not public", "Images and secrets read at boot", "S3 keeps the Terraform state"];
+const BADGES = [[618, 254], [618, 480], [356, 639], [348, 690], [1137, 420], [150, 224]];
+
+const $ = (id) => document.getElementById(id);
+const FULL = { on: Object.keys(NODES), wires: Object.keys(WIRES), hot: false, b: "ok" };
+const state = (s) => ({ b: s.b ?? "ok", hot: s.hot });
+let shown = null;
+
+function draw(s, still) {
+  $("tabs").innerHTML = (still ? ["COMPLETE VIEW"] : ["REQUEST PATH", "FAILOVER", "SELF-HEALING"])
+    .map((t, i) => `<span class="${still || i === s.tab ? "on" : ""}">${t}</span>`).join("");
+  const dim = (on) => (on ? 1 : 0.24);
+  const down = (s.b ?? "ok") !== "ok";
+  $("asg").textContent = `Auto Scaling group ${down ? 1 : 2} / 2`;
+  $("asg").setAttribute("fill", down ? "#f87171" : "#ff9330");
+  $("wires").innerHTML = Object.entries(WIRES).map(([k, w]) => {
+    const bad = k === "albB" && s.b === "failed";
+    return `<path id="w-${k}" class="wire ${bad ? "bad" : w.cls ?? ""}" d="${w.d}" opacity="${dim(s.wires.includes(k))}"/>`;
+  }).join("");
+  $("nodes").innerHTML = Object.entries(NODES).map(([k, f]) => `<g opacity="${dim(s.on.includes(k) || k === "s3" && still)}">${f(state(s))}</g>`).join("");
+  $("labels").innerHTML = Object.entries(WIRES).filter(([k]) => s.wires.includes(k)).map(([, w]) =>
+    (w.label ? `<text class="s" x="${w.label[1]}" y="${w.label[2]}" text-anchor="${w.label[3]}">${w.label[0]}</text>` : "") +
+    (w.chip ? `<rect x="${w.chip[1] - 16}" y="${w.chip[2] - 7}" width="32" height="14" fill="#000"/><text x="${w.chip[1]}" y="${w.chip[2] + 4}" font-size="11" fill="#fff" text-anchor="middle">${w.chip[0]}</text>` : "")).join("") +
+    (still ? BADGES.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="8.500" fill="#06210f" stroke="#22c55e"/><text x="${x}" y="${y + 4}" font-size="11" font-weight="700" fill="#22c55e" text-anchor="middle">${i + 1}</text>`).join("") : "");
+  $("foot").innerHTML = still
+    ? `<ol>${LEGEND.map((t, i) => `<li><i>${i + 1}</i>${t}</li>`).join("")}</ol>`
+    : STEPS.map((x, i) => `<b class="${x === s ? "on" : ""}">0${i + 1}</b>`).join("") + `<p>${s.say}</p>`;
+}
+
+function dots(s, seconds) {
+  const GAP = 64, SPEED = 72; // px, px/s
+  const twoWay = new Set(s.flow.filter(([, , dir]) => dir < 0).map(([w]) => w));
+  $("dots").innerHTML = s.flow.map(([w, color, dir]) => {
+    const path = $("w-" + w), len = path.getTotalLength();
+    const n = Math.max(1, Math.round(len / GAP));
+    return Array.from({ length: n }, (_, i) => {
+      const f = ((i + (dir < 0 ? 0.5 : 0)) / n + (seconds * SPEED) / len) % 1;
+      const at = (dir > 0 ? f : 1 - f) * len;
+      const p = path.getPointAtLength(at);
+      if (twoWay.has(w)) { // keep to one side of the line, like a two-lane road
+        const a = path.getPointAtLength(Math.max(0, at - 1)), b = path.getPointAtLength(Math.min(len, at + 1));
+        const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+        p.x += (dir * 5 * (b.y - a.y)) / l;
+        p.y -= (dir * 5 * (b.x - a.x)) / l;
+      }
+      return `<circle cx="${p.x}" cy="${p.y}" r="6" fill="${color}" opacity=".25"/><circle cx="${p.x}" cy="${p.y}" r="3" fill="${color}"/>`;
+    }).join("");
+  }).join("");
+}
+
+/** Draws the scenario at a given time. Used by the browser loop and by the export script. */
+window.TOTAL = STEPS.length * STEP_SECONDS;
+window.renderAt = (seconds) => {
+  const s = STEPS[Math.floor(seconds / STEP_SECONDS) % STEPS.length];
+  if (s !== shown) draw((shown = s), false);
+  dots(s, seconds);
+};
+window.renderStill = () => { shown = null; draw(FULL, true); $("dots").innerHTML = ""; };
+
+const mode = location.search;
+if (mode === "?still") renderStill();
+else if (mode !== "?export") {
+  const start = performance.now();
+  const loop = (now) => { renderAt(((now - start) / 1000) % TOTAL); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
